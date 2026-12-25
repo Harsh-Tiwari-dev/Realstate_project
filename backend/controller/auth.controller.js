@@ -5,7 +5,7 @@ import sendEmail   from "../config/mail.js";
 
 
 export const signup = async (req, res) => {
-    console.log("🔥 SIGNUP CONTROLLER HIT");
+    console.log("SIGNUP CONTROLLER HIT");
   console.log("BODY:", req.body);
   try {
     const { name,  email, password } = req.body;
@@ -27,7 +27,6 @@ export const signup = async (req, res) => {
 
     const newUser = await User.create({
       name,
-      
       email,
       password: hashedPassword,
     });
