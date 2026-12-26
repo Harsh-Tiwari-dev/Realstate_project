@@ -8,7 +8,7 @@ export const signup = async (req, res) => {
     console.log("SIGNUP CONTROLLER HIT");
   console.log("BODY:", req.body);
   try {
-    const { name,  email, password } = req.body;
+    const { name,  email, password ,phone } = req.body;
 
     const findByEmail = await User.findOne({ email });
     if (findByEmail) {
@@ -29,7 +29,19 @@ export const signup = async (req, res) => {
       name,
       email,
       password: hashedPassword,
+      phone
     });
+
+
+     res.status(201).json({
+            message: "Signup successful",
+            user: {
+                id: newUser._id,
+                name: newUser.name,
+                email: newUser.email,
+                role: newUser.role
+            }
+        });
 
     const token = gentoken(newUser._id);
 

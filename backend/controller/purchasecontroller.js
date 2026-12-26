@@ -1,7 +1,7 @@
 import Purchase from "../models/purchasemodel.js";
 import Property from "../models/propertymodel.js";
 
-// BUYER SENDS PURCHASE REQUEST
+
 export const createPurchaseRequest = async (req, res) => {
   try {
     if (req.user.role !== "buyer") {
@@ -61,7 +61,7 @@ export const createPurchaseRequest = async (req, res) => {
 };
 
 
-// SELLER GETS INCOMING REQUESTS
+
 export const getSellerRequests = async (req, res) => {
   try {
     if (req.user.role !== "seller") {
@@ -84,7 +84,7 @@ export const getSellerRequests = async (req, res) => {
 };
 
 
-// SELLER APPROVES OR REJECTS REQUEST
+
 export const updatePurchaseStatus = async (req, res) => {
   try {
     if (req.user.role !== "seller" && req.user.role !== "admin") {
@@ -152,7 +152,7 @@ export const updatePurchaseStatus = async (req, res) => {
 };
 
 
-// BUYER GETS OWN REQUESTS
+
 export const getMyPurchaseRequests = async (req, res) => {
   try {
     if (req.user.role !== "buyer") {
