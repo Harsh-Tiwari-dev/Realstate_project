@@ -1,10 +1,13 @@
 import Purchase from "../models/purchasemodel.js";
 import Property from "../models/propertymodel.js";
+import User from "../models/user.model.js";
 
 
 export const createPurchaseRequest = async (req, res) => {
   try {
-    if (req.user.role !== "buyer") {
+
+    const user = await User.findById(req.userid);
+    if (user.role !== "buyer") {
       return res.status(403).json({
         message: "Only buyers can send purchase requests"
       });
@@ -26,7 +29,7 @@ export const createPurchaseRequest = async (req, res) => {
       });
     }
 
-    if (property.owner.toString() === req.user._id.toString()) {
+    if (property.owner.toString() === req.userid.toString()) {
       return res.status(400).json({
         message: "You cannot buy your own property"
       });
@@ -34,7 +37,7 @@ export const createPurchaseRequest = async (req, res) => {
 
     const existingRequest = await Purchase.findOne({
       property: propertyId,
-      buyer: req.user._id,
+      buyer: req.userid,
       status: { $in: ["pending", "approved"] }
     });
 
@@ -46,7 +49,7 @@ export const createPurchaseRequest = async (req, res) => {
 
     const purchase = await Purchase.create({
       property: propertyId,
-      buyer: req.user._id,
+      buyer: req.userid,
       seller: property.owner
     });
 
@@ -64,14 +67,16 @@ export const createPurchaseRequest = async (req, res) => {
 
 export const getSellerRequests = async (req, res) => {
   try {
-    if (req.user.role !== "seller") {
+
+    const user = await User.findById(req.userid);
+    if (user.role !== "seller") {
       return res.status(403).json({
         message: "Only sellers can view these requests"
       });
     }
 
     const requests = await Purchase.find({
-      seller: req.user._id
+      seller: req.userid
     })
       .populate("buyer", "name email phone")
       .populate("property", "title price location");
@@ -83,11 +88,19 @@ export const getSellerRequests = async (req, res) => {
   }
 };
 
-
-
 export const updatePurchaseStatus = async (req, res) => {
+  let session;
+
   try {
-    if (req.user.role !== "seller" && req.user.role !== "admin") {
+    const user = await User.findById(req.userid);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    if (user.role !== "seller" && user.role !== "admin") {
       return res.status(403).json({
         message: "Access denied"
       });
@@ -101,53 +114,119 @@ export const updatePurchaseStatus = async (req, res) => {
       });
     }
 
-    const purchase = await Purchase.findById(req.params.id);
+    session = await mongoose.startSession();
 
-    if (!purchase) {
-      return res.status(404).json({
-        message: "Purchase request not found"
-      });
-    }
+    const result = await session.withTransaction(async () => {
 
-    const isSeller = purchase.seller.toString() === req.user._id.toString();
-    const isAdmin = req.user.role === "admin";
+      
+      const purchase = await Purchase.findById(req.params.id)
+        .session(session);
 
-    if (!isSeller && !isAdmin) {
-      return res.status(403).json({
-        message: "You cannot update this request"
-      });
-    }
+      if (!purchase) {
+        return {
+          code: 404,
+          message: "Purchase request not found"
+        };
+      }
 
-    if (purchase.status !== "pending") {
-      return res.status(400).json({
-        message: "This request has already been processed"
-      });
-    }
+      const isSeller =
+        purchase.seller.toString() === req.userid.toString();
 
-    const property = await Property.findById(purchase.property);
+      const isAdmin = user.role === "admin";
 
-    if (!property || property.status !== "available") {
-      return res.status(400).json({
-        message: "Property is no longer available"
-      });
-    }
+      if (!isSeller && !isAdmin) {
+        return {
+          code: 403,
+          message: "You cannot update this request"
+        };
+      }
 
-    purchase.status = status;
+     
+      if (purchase.status !== "pending") {
+        return {
+          code: 400,
+          message: "This request has already been processed"
+        };
+      }
 
-    if (status === "approved") {
-      property.status = "reserved";
-      await property.save();
-    }
+  
+      if (status === "approved") {
 
-    await purchase.save();
+        const property = await Property.findOneAndUpdate(
+          {
+            _id: purchase.property,
+            status: "available"
+          },
+          {
+            $set: { status: "reserved" }
+          },
+          {
+            new: true,
+            session
+          }
+        );
 
-    res.status(200).json({
-      message: `Purchase request ${status}`,
-      purchase
+        if (!property) {
+          return {
+            code: 400,
+            message: "Property is no longer available"
+          };
+        }
+
+      
+        await Purchase.updateMany(
+          {
+            property: purchase.property,
+            _id: { $ne: purchase._id },
+            status: "pending"
+          },
+          {
+            $set: { status: "rejected" }
+          },
+          { session }
+        );
+      }
+
+    
+      const updatedPurchase = await Purchase.findOneAndUpdate(
+        {
+          _id: purchase._id,
+          status: "pending"
+        },
+        {
+          $set: { status }
+        },
+        {
+          new: true,
+          session
+        }
+      );
+
+      if (!updatedPurchase) {
+        return {
+          code: 409,
+          message: "Purchase request was already processed"
+        };
+      }
+
+      return {
+        code: 200,
+        message: `Purchase request ${status} successfully`,
+        purchase: updatedPurchase
+      };
     });
 
+    return res.status(result.code).json(result);
+
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({
+      message: error.message
+    });
+
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 
@@ -155,14 +234,15 @@ export const updatePurchaseStatus = async (req, res) => {
 
 export const getMyPurchaseRequests = async (req, res) => {
   try {
-    if (req.user.role !== "buyer") {
+    const user = await User.findById(req.userid);
+    if (user.role !== "buyer") {
       return res.status(403).json({
         message: "Only buyers can view their requests"
       });
     }
 
     const requests = await Purchase.find({
-      buyer: req.user._id
+      buyer: req.userid
     })
       .populate("property")
       .populate("seller", "name email");
