@@ -253,3 +253,84 @@ export const getMyPurchaseRequests = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+
+
+
+export const cancelPurchase = async (req, res) => {
+  try {
+    // 1. Find purchase
+    const purchase = await Purchase.findById(req.params.id);
+
+    if (!purchase) {
+      return res.status(404).json({
+        message: "Purchase not found"
+      });
+    }
+
+  
+    if (purchase.buyer.toString() !== req.userid) {
+      return res.status(403).json({
+        message: "You are not authorized to cancel this purchase"
+      });
+    }
+
+   
+    if (
+      purchase.status === "completed" ||
+      purchase.status === "approved" ||
+      purchase.status === "cancelled"
+    ) {
+      return res.status(400).json({
+        message: "This purchase cannot be cancelled"
+      });
+    }
+
+    
+    const updatedPurchase = await Purchase.findByIdAndUpdate(
+      req.params.id,
+      { status: "cancelled" },
+      { new: true, runValidators: true }
+    );
+
+   
+    const property = await Property.findById(purchase.property);
+
+    if (!property) {
+      return res.status(404).json({
+        message: "Property not found"
+      });
+    }
+
+    
+    const admins = await User.find({ role: "admin" });
+
+   
+    const recipients = [
+      property.seller,
+      ...admins.map(admin => admin._id)
+    ];
+
+   
+    await Notification.insertMany(
+      recipients.map(recipient => ({
+        recipient,
+        message: "A buyer has cancelled a purchase request.",
+        type: "purchase_cancelled",
+        purchase: purchase._id
+      }))
+    );
+
+   
+    return res.status(200).json({
+      message: "Purchase cancelled successfully",
+      purchase: updatedPurchase
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      message: "Error cancelling purchase",
+      error: error.message
+    });
+  }
+};
