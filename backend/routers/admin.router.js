@@ -1,17 +1,14 @@
-
 import express from "express";
-import isauth from "../middlewares/isauth.js";
-
 import {
-  getAllPurchases,
-  getPurchaseById,
-  adminUpdatePurchaseStatus
-} from "../controllers/purchasecontroller.js";
+  updateUserRole,
+  getAllUsers,
+  deleteUser
+} from "../controller/adminController.js";
+
 
 const router = express.Router();
-
-router.get("/admin/all", isauth, getAllPurchases);
-router.get("/admin/:id", isauth, getPurchaseById);
-router.put("/admin/:id/status", isauth, adminUpdatePurchaseStatus);
+router.put("/admin/users/:id/role", isauth,isadmin, updateUserRole);
+router.get("/admin/users", isauth,isadmin, getAllUsers);
+router.delete("/admin/users/:id", isauth,isadmin, deleteUser);
 
 export default router;

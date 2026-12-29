@@ -4,7 +4,7 @@ import User from "../models/user.model.js";
 export const createProperty = async (req, res) => {
   //console.log("REQ.FILE:", req.file);
   try {
-    const { title, description, location, price, bedrooms, bathrooms,status, owner, host } = req.body;
+    const { title, description, location, price, bedrooms, bathrooms } = req.body;
 
     /*const imageUrl = await uploadOnCloudinary(req.file.path);
      if (!imageUrl) {  
