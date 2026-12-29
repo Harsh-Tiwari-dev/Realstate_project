@@ -5,7 +5,6 @@ import { extractPropertyFilters } from "../services/ai.service.js";
 export const aiPropertySearch = async (req, res) => {
   try {
 
-    // Check AI feature switch
     if (process.env.AI_SEARCH_ENABLED !== "true") {
       return res.status(503).json({
         success: false,
@@ -13,7 +12,6 @@ export const aiPropertySearch = async (req, res) => {
       });
     }
 
-    // Get user query
     const { query } = req.body;
 
     if (!query || typeof query !== "string" || !query.trim()) {

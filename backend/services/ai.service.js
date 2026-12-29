@@ -69,9 +69,7 @@ Examples:
             bedrooms: {
               type: ["integer", "null"]
             },
-            parking: {
-              type: ["boolean", "null"]
-            },
+           
             propertyType: {
               type: ["string", "null"],
               enum: [
@@ -89,7 +87,6 @@ Examples:
             "minPrice",
             "maxPrice",
             "bedrooms",
-            "parking",
             "propertyType"
           ],
           additionalProperties: false
