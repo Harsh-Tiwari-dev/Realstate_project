@@ -13,10 +13,10 @@ import {
 
 } from "../controllers/authcontroller.js";
 
-const router = express.Router();
+const adminPurchaseRouter = express.Router();
 
-router.get("/admin/all", isauth, getAllPurchases);
-router.get("/admin/:id", isauth, getPurchaseById);
-router.put("/admin/:id/status", isauth, adminUpdatePurchaseStatus);
+adminPurchaseRouter.get("/admin/all", isauth, getAllPurchases);
+adminPurchaseRouter.get("/admin/:id", isauth, getPurchaseById);
+adminPurchaseRouter.put("/admin/:id/status", isauth, adminUpdatePurchaseStatus);
 
-export default router;
+export default adminPurchaseRouter;

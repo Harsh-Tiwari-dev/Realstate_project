@@ -6,9 +6,9 @@ import {
 } from "../controller/adminController.js";
 
 
-const router = express.Router();
-router.put("/admin/users/:id/role", isauth,isadmin, updateUserRole);
-router.get("/admin/users", isauth,isadmin, getAllUsers);
-router.delete("/admin/users/:id", isauth,isadmin, deleteUser);
+const adminRouter = express.Router();
+adminRouter.put("/admin/users/:id/role", isauth,isadmin, updateUserRole);
+adminRouter.get("/admin/users", isauth,isadmin, getAllUsers);
+adminRouter.delete("/admin/users/:id", isauth,isadmin, deleteUser);
 
-export default router;
+export default adminRouter;
